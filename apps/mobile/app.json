@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Slipx",
+    "slug": "slipx",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "slipx",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0a0a0a",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.slipx.mobile"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0a0a"
+      },
+      "package": "app.slipx.mobile"
+    },
+    "plugins": ["expo-router", "expo-secure-store"]
+  }
+}

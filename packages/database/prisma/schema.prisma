@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String
+  avatarUrl     String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  devices       Device[]
+  sessions      ViewingSession[]
+  preferences   UserPreference?
+  notifications Notification[]
+  accounts      PlatformAccount[]
+
+  @@index([email])
+}
+
+model Device {
+  id           String    @id @default(cuid())
+  userId       String
+  name         String
+  type         String    // "browser" | "mobile" | "extension"
+  userAgent    String?
+  lastSyncedAt DateTime?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions ViewingSession[]
+
+  @@index([userId])
+}
+
+model ViewingSession {
+  id                   String    @id @default(cuid())
+  userId               String
+  deviceId             String?
+  platform             String    // "youtube" | "netflix" | "prime" | "disney" | "other"
+  contentTitle         String
+  contentSubtitle      String?
+  season               Int?
+  episode              Int?
+  contentUrl           String?
+  thumbnailUrl         String?
+  currentTimestamp      Float     // seconds
+  safeResumeTimestamp   Float     // seconds
+  rewindApplied        Float     @default(30) // seconds
+  startedAt            DateTime  @default(now())
+  stoppedAt            DateTime?
+  sleepSimulatedAt     DateTime?
+  sourceType           String    // "extension" | "mobile" | "web"
+  status               String    @default("active") // "active" | "paused" | "simulated_sleep" | "resumed" | "completed"
+  notes                String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device        Device?         @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  resumePoints  ResumePoint[]
+  events        PlaybackEvent[]
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@index([platform])
+}
+
+model ResumePoint {
+  id            String   @id @default(cuid())
+  sessionId     String
+  timestamp     Float
+  safeTimestamp Float
+  rewindSeconds Float
+  createdAt     DateTime @default(now())
+
+  session ViewingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model PlatformAccount {
+  id           String   @id @default(cuid())
+  userId       String
+  platform     String
+  accountName  String?
+  isConnected  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform])
+}
+
+model UserPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  rewindPreference     Int      @default(30) // 15, 30, 60, 120
+  sleepBehavior        String   @default("pause_only") // "pause_only" | "pause_banner" | "record_only"
+  morningNotifications Boolean  @default(true)
+  webNotifications     Boolean  @default(true)
+  pushNotifications    Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String?
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([createdAt])
+}
+
+model PlaybackEvent {
+  id        String   @id @default(cuid())
+  sessionId String
+  eventType String   // "play" | "pause" | "seek" | "sleep_simulated" | "resumed"
+  timestamp Float
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  session ViewingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([eventType])
+}
